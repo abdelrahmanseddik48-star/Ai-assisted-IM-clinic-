@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Internal Medicine AI-Assisted Clinic — Phase 2 Operational Dashboard</title>
+  <!-- Free Open-Source Interactive Charting Library (Plotly.js) -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --navy: #0b2e59;
+      --teal: #0d5c63;
+      --teal-light: #e6f4f1;
+      --red: #c0392b;
+      --red-bg: #fdecea;
+      --amber: #e67e22;
+      --amber-bg: #fff3cd;
+      --green: #1e8449;
+      --green-bg: #eafaf1;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --border: #dce3ea;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-icon {
+      font-size: 2rem;
+      background: var(--teal-light);
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+    }
+    .brand h1 { font-size: 1rem; margin: 0; color: var(--navy); }
+    .brand small { color: var(--muted); font-size: 0.78rem; }
+
+    .sidebar-section {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      background: #fafbfc;
+    }
+    .sidebar-section h3 {
+      margin: 0 0 0.6rem 0;
+      font-size: 0.88rem;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-top: 0.5rem; color: #374151; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      margin-top: 0.25rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.85rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--navy); color: #fff; width: 100%; margin-top: 0.75rem; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.78rem; }
+
+    .checkbox-group { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.25rem; }
+    .checkbox-item { display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 500; margin: 0; cursor: pointer; }
+    .checkbox-item input { width: auto; margin: 0; }
+
+    /* Main Content */
+    .main { padding: 1.25rem 1.5rem; overflow-x: hidden; }
+    .hero {
+      background: linear-gradient(90deg, var(--navy) 0%, var(--teal) 100%);
+      color: #fff;
+      padding: 1.2rem 1.5rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .hero h2 { margin: 0; font-size: 1.35rem; }
+    .hero p { margin: 0.3rem 0 0 0; font-size: 0.88rem; opacity: 0.92; }
+    .live-pill {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+    @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 700px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .kpi-card.alert { border-top-color: var(--red); }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; color: var(--navy); margin: 0.2rem 0; }
+    .kpi-card.alert .kpi-value { color: var(--red); }
+    .kpi-sub { font-size: 0.77rem; color: #4b5563; }
+
+    .secondary-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 900px) { .secondary-kpis { grid-template-columns: 1fr; } }
+    .sec-pill {
+      background: #eef6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.4rem;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 0.65rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active {
+      color: var(--navy);
+      border-bottom-color: var(--teal);
+      background: #fff;
+      border-radius: 6px 6px 0 0;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Charts */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 1100px) { .chart-grid { grid-template-columns: 1fr; } }
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .panel-card h3 { margin: 0 0 0.75rem 0; font-size: 1rem; color: var(--navy); }
+    .chart-box { width: 100%; min-height: 360px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 520px; border: 1px solid var(--border); border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; background: #fff; }
+    th, td { padding: 0.55rem 0.7rem; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+    th { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 1; font-weight: 600; }
+    tr.red-flag-row { background: #fff5f5; }
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+    .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid #f5c6cb; }
+    .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid #b7ebc6; }
+
+    /* Callouts */
+    .callout-warning {
+      background: var(--amber-bg);
+      border-left: 6px solid var(--amber);
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      margin: 0.75rem 0;
+      color: #7c4008;
+      font-size: 0.88rem;
+    }
+    .callout-success {
+      background: var(--green-bg);
+      border-left: 6px solid var(--green);
+      padding: 0.9rem 1.1rem;
+      border-radius: 6px;
+      color: #145a32;
+      font-size: 0.88rem;
+    }
+
+    /* AI Consult Panel */
+    .ai-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+    .preset-chip {
+      background: var(--teal-light);
+      color: var(--teal);
+      border: 1px solid #b2dfdb;
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-chip:hover { background: #d0ece7; }
+    .ai-query-bar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .ai-query-bar input { margin-top: 0; flex: 1; }
+    .ai-response-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      background: #fafbfc;
+      margin-top: 0.75rem;
+    }
+    .toast {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ===================================================================== -->
+  <!-- SIDEBAR: FILTERS + TA LIVE SHOWCASE CASE INSERTION & CSV UPLOAD/EXPORT -->
+  <!-- ===================================================================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🏥</div>
+      <div>
+        <h1>Internal Medicine AI</h1>
+        <small>Phase 2 Control Center • Live Sync</small>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>📊 Cohort Filters</h3>
+      <label>Primary Diagnosis</label>
+      <div class="checkbox-group" id="filter-dx-group"></div>
+
+      <label for="filter-acuity">Acuity Status</label>
+      <select id="filter-acuity">
+        <option value="ALL">All Encounters</option>
+        <option value="RED_FLAG">Red-Flag Emergencies Only</option>
+        <option value="STABLE">Stable / Routine Only</option>
+      </select>
+
+      <label for="filter-sex">Sex</label>
+      <select id="filter-sex">
+        <option value="ALL">All (M &amp; F)</option>
+        <option value="M">Male (M)</option>
+        <option value="F">Female (F)</option>
+      </select>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>🧪 TA Showcase: Add 36th Case</h3>
+      <form id="add-case-form">
+        <label for="new-id">Synthetic Patient ID</label>
+        <input id="new-id" type="text" value="PAT-136" required />
+
+        <div class="grid-2">
+          <div>
+            <label for="new-age">Age</label>
+            <input id="new-age" type="number" min="18" max="110" value="64" required />
+          </div>
+          <div>
+            <label for="new-sex">Sex</label>
+            <select id="new-sex">
+              <option value="M">M</option>
+              <option value="F">F</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="new-dx">Primary Diagnosis</label>
+        <select id="new-dx">
+          <option value="Essential HTN">Essential HTN</option>
+          <option value="T2DM">T2DM</option>
+          <option value="COPD">COPD</option>
+          <option value="HFrEF">HFrEF</option>
+          <option value="CKD">CKD</option>
+        </select>
+
+        <label for="new-date">Encounter Date</label>
+        <input id="new-date" type="date" value="2026-12-18" required />
+
+        <div class="grid-3">
+          <div>
+            <label for="new-sbp">SBP</label>
+            <input id="new-sbp" type="number" value="188" />
+          </div>
+          <div>
+            <label for="new-dbp">DBP</label>
+            <input id="new-dbp" type="number" value="114" />
+          </div>
+          <div>
+            <label for="new-spo2">SpO2%</label>
+            <input id="new-spo2" type="number" value="94" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="new-hr">HR</label>
+            <input id="new-hr" type="number" value="96" />
+          </div>
+          <div>
+            <label for="new-egfr">eGFR</label>
+            <input id="new-egfr" type="number" value="26" />
+          </div>
+          <div>
+            <label for="new-k">K+</label>
+            <input id="new-k" type="number" step="0.1" value="4.7" />
+          </div>
+        </div>
+
+        <label for="new-symptom">Symptom / Red-Flag Trigger</label>
+        <input id="new-symptom" type="text" value="Severe headache, blurred vision" required />
+
+        <label for="new-labs">Biomarkers &amp; Key Labs</label>
+        <input id="new-labs" type="text" value="eGFR 26, K+ 4.7" required />
+
+        <label for="new-acuity">Acuity Status</label>
+        <select id="new-acuity">
+          <option value="RED FLAG: HTN Emergency">RED FLAG: HTN Emergency</option>
+          <option value="RED FLAG: DKA / HHS Crisis">RED FLAG: DKA / HHS Crisis</option>
+          <option value="RED FLAG: Acute Hypercapnia">RED FLAG: Acute Hypercapnia</option>
+          <option value="RED FLAG: Acute Decompensated HF">RED FLAG: Acute Decompensated HF</option>
+          <option value="RED FLAG: Severe Hyperkalemia">RED FLAG: Severe Hyperkalemia</option>
+          <option value="RED FLAG: Acute-on-Chronic AKI">RED FLAG: Acute-on-Chronic AKI</option>
+          <option value="STABLE">STABLE</option>
+        </select>
+
+        <label for="new-action">Immediate / GDMT Action</label>
+        <input id="new-action" type="text" value="EMERGENCY: IV Labetalol, Nephrology Consult" required />
+
+        <button type="submit" class="btn btn-primary">➕ Append Case &amp; Update Live</button>
+      </form>
+      <div id="form-toast" class="toast"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>📁 CSV Upload / Export Sync</h3>
+      <label for="csv-upload">Upload 1+ Cases (.csv)</label>
+      <input id="csv-upload" type="file" accept=".csv" />
+      <div class="grid-2" style="margin-top:0.65rem;">
+        <button id="btn-export-csv" class="btn btn-teal btn-sm" type="button">⬇ Export CSV</button>
+        <button id="btn-reset-data" class="btn btn-outline btn-sm" type="button">↺ Reset (35)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN DASHBOARD WORKSPACE                                              -->
+  <!-- ===================================================================== -->
+  <main class="main">
+    <div class="hero">
+      <div>
+        <h2>🏥 Internal Medicine AI-Assisted Clinic — Phase 2 Operational Dashboard</h2>
+        <p>100% Synthetic Case Log • Grounded in Phase 1 Guidelines (ACC/AHA, ADA, GOLD, AHA/HFSA, KDIGO) • Egyptian Law 151/2020 Compliant</p>
+      </div>
+      <div class="live-pill" id="live-status-pill">Active Cohort: 35 Synthetic Cases</div>
+    </div>
+
+    <!-- TOP-LEVEL KPI SUMMARY CARDS -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Outpatient Encounters</div>
+        <div class="kpi-value" id="kpi-total">N = 35</div>
+        <div class="kpi-sub" id="kpi-total-sub">100% Synthetic Dataset</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-label">Red-Flag Emergency Rate</div>
+        <div class="kpi-value" id="kpi-rf-rate">28.6%</div>
+        <div class="kpi-sub" id="kpi-rf-sub">10 / 35 cases (Target &lt;15.0%)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">GDMT 4-Pillar Adherence (HFrEF)</div>
+        <div class="kpi-value" id="kpi-gdmt-rate">50.0%</div>
+        <div class="kpi-sub" id="kpi-gdmt-sub">Overall GDMT Compliance: 100.0%</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-label">HTN Urgency / Crisis Rate</div>
+        <div class="kpi-value" id="kpi-htn-rate">20.0%</div>
+        <div class="kpi-sub" id="kpi-htn-sub">2 / 10 HTN (Target &lt;10.0%)</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-label">Glycemic Crisis &amp; Hyperkalemia</div>
+        <div class="kpi-value" id="kpi-gly-k">3 Cases</div>
+        <div class="kpi-sub" id="kpi-gly-k-sub">Glycemic: 2 | K+ &gt;6.5: 1</div>
+      </div>
+    </section>
+
+    <section class="secondary-kpis">
+      <div class="sec-pill" id="sec-glycemic"><strong>Glycemic Crisis Frequency (T2DM):</strong> 25.0% (2/8 | Target &lt;12.0%)</div>
+      <div class="sec-pill" id="sec-copd"><strong>COPD Acute Exacerbation Rate:</strong> 33.3% (2/6 | Target &lt;20.0%)</div>
+      <div class="sec-pill" id="sec-cardiorenal"><strong>Cardiorenal Risk Index (HFrEF+CKD):</strong> 36.4% (4/11 | Target &lt;18.0%)</div>
+    </section>
+
+    <!-- TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-viz">📊 Analytics &amp; Demographics</button>
+      <button class="tab-btn" data-tab="tab-redflag">🚨 Red-Flag Triage &amp; Case Log</button>
+      <button class="tab-btn" data-tab="tab-ai">🤖 AI Consult Panel (Grounded RAG)</button>
+      <button class="tab-btn" data-tab="tab-kpi">📐 KPI Definitions &amp; Traceability</button>
+      <button class="tab-btn" data-tab="tab-safety">🛡️ Tool Justification &amp; Law 151/2020</button>
+    </nav>
+
+    <!-- TAB 1: ANALYTICS & DEMOGRAPHICS -->
+    <section id="tab-viz" class="tab-panel active">
+      <div class="chart-grid">
+        <div class="panel-card">
+          <h3>Disease Distribution: Most vs. Least Frequent (Stacked by Acuity)</h3>
+          <div id="chart-disease" class="chart-box"></div>
+        </div>
+        <div class="panel-card">
+          <h3>Monthly Encounter &amp; Red-Flag Trends Over Time</h3>
+          <div id="chart-trend" class="chart-box"></div>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="panel-card">
+          <h3>Demographic Breakdown: Age Groups (&lt;50, 50-65, &gt;65)</h3>
+          <div id="chart-age" class="chart-box"></div>
+        </div>
+        <div class="panel-card">
+          <h3>Multi-Axis Sex Distribution Across Diseases (M vs. F by Acuity)</h3>
+          <div id="chart-sex" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RED-FLAG TRIAGE & FULL CASE LOG -->
+    <section id="tab-redflag" class="tab-panel">
+      <div class="panel-card">
+        <h3 id="rf-table-title">🚨 High-Priority Red-Flag Triage &amp; Escalation Log</h3>
+        <div class="callout-warning">
+          <strong>Human-in-the-Loop Safeguard:</strong> All Red-Flag alerts wait for named physician verification and sign-off prior to ICU transfer, emergency IV orders, or patient release.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient ID</th>
+                <th>Primary Diagnosis</th>
+                <th>Red Flag Trigger</th>
+                <th>Immediate Action</th>
+                <th>Acuity Level</th>
+                <th>Vitals &amp; Key Labs</th>
+                <th>Phase 3 Automation Hook</th>
+              </tr>
+            </thead>
+            <tbody id="rf-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3 id="full-table-title">📋 Complete Synthetic Patient Case Log</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient ID</th>
+                <th>Age / Sex</th>
+                <th>Age Group</th>
+                <th>Primary Diagnosis</th>
+                <th>Encounter Date</th>
+                <th>Vitals &amp; Presentation</th>
+                <th>Biomarkers &amp; Key Labs</th>
+                <th>Acuity Status</th>
+                <th>Clinical Disposition &amp; GDMT Action</th>
+              </tr>
+            </thead>
+            <tbody id="full-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EMBEDDED AI CONSULT PANEL -->
+    <section id="tab-ai" class="tab-panel">
+      <div class="panel-card">
+        <h3>🤖 Data-Grounded AI Consult Panel (Phase 1 Guidelines + Live Synthetic Log)</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+          Ask operational or clinical cohort questions. Responses are strictly restricted to the active synthetic patient log and Phase 1 verified guidelines (ACC/AHA, ADA, GOLD, AHA/HFSA, KDIGO).
+        </p>
+
+        <div class="ai-presets">
+          <button class="preset-chip" type="button" data-q="Which COPD patients are currently on triple therapy?">COPD on triple therapy?</button>
+          <button class="preset-chip" type="button" data-q="Show me all patients with eGFR < 30">Patients with eGFR &lt; 30</button>
+          <button class="preset-chip" type="button" data-q="Which HFrEF patients are on 4-pillar GDMT?">HFrEF 4-pillar GDMT</button>
+          <button class="preset-chip" type="button" data-q="List all hypertensive urgency or emergency cases">HTN Urgency/Emergency</button>
+          <button class="preset-chip" type="button" data-q="Summarize all red-flag emergency cases">All Red-Flag cases</button>
+          <button class="preset-chip" type="button" data-q="What are the most and least frequent diseases?">Most vs. least frequent diseases</button>
+          <button class="preset-chip" type="button" data-q="Show PAT-103">Inspect PAT-103</button>
+        </div>
+
+        <div class="ai-query-bar">
+          <input id="ai-query-input" type="text" placeholder="Ask a question about the clinic dataset (e.g., Which COPD patients are currently on triple therapy?)" />
+          <button id="ai-query-btn" class="btn btn-teal" type="button">Ask AI Panel</button>
+        </div>
+
+        <div id="ai-output" class="ai-response-box" style="display:none;">
+          <div class="callout-warning" style="margin-top:0;">
+            <strong>⚠️ AI-GENERATED INSIGHT — Requires Named Physician Verification &amp; Clinical Judgment</strong>
+          </div>
+          <div id="ai-answer-body" style="font-size:0.9rem;"></div>
+          <div id="ai-citations" style="margin-top:0.75rem; font-size:0.82rem; color:#374151;"></div>
+          <div id="ai-audit-table-wrap" class="table-wrap" style="margin-top:0.75rem; display:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Patient ID</th>
+                  <th>Age / Sex</th>
+                  <th>Diagnosis</th>
+                  <th>Acuity Status</th>
+                  <th>Vitals &amp; Labs</th>
+                  <th>Disposition</th>
+                </tr>
+              </thead>
+              <tbody id="ai-audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KPI DEFINITIONS & TRACEABILITY MATRIX -->
+    <section id="tab-kpi" class="tab-panel">
+      <div class="panel-card">
+        <h3>📐 Written KPI Definitions &amp; Live Audit Traceability Matrix</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+          Every metric rendered on this dashboard is mathematically defined below and dynamically audited against the raw columns of the active synthetic dataset.
+        </p>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric Name</th>
+                <th>Clinical Target</th>
+                <th>Mathematical Formula (Numerator / Denominator)</th>
+                <th>Live Computed Audit Trail</th>
+                <th>Data Source Columns</th>
+              </tr>
+            </thead>
+            <tbody id="kpi-matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: TOOL JUSTIFICATION & LAW 151/2020 SAFETY -->
+    <section id="tab-safety" class="tab-panel">
+      <div class="panel-card">
+        <h3>🛠️ Free &amp; Open-Source Tool Justification Matrix</h3>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Tool / Component</th>
+                <th>Accuracy &amp; Grounding</th>
+                <th>Safety &amp; Privacy</th>
+                <th>Cost &amp; Access</th>
+                <th>Workflow Fit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>HTML5 + CSS3 + Vanilla JS</strong></td>
+                <td>Exact deterministic KPI math; zero LLM arithmetic drift</td>
+                <td>Executes 100% client-side inside browser; zero server PHI exposure</td>
+                <td>100% Free &amp; Open Web Standards</td>
+                <td>Double-click runnable anywhere; zero install or sleep downtime</td>
+              </tr>
+              <tr>
+                <td><strong>Plotly.js (MIT Open Source)</strong></td>
+                <td>Renders exact aggregated cohort counts with hover traceability</td>
+                <td>Client-side SVG/WebGL rendering with no external data transmission</td>
+                <td>100% Free &amp; Open-Source (MIT)</td>
+                <td>Interactive multi-axis stacked &amp; faceted clinical charts</td>
+              </tr>
+              <tr>
+                <td><strong>Browser CSV + LocalStorage Sync</strong></td>
+                <td>Schema-validated live ingestion for 36th-case TA showcase</td>
+                <td>Ephemeral local session state; exportable CSV audit trail</td>
+                <td>100% Free native Browser APIs</td>
+                <td>Instant re-indexing across all KPIs &amp; charts without reload</td>
+              </tr>
+              <tr>
+                <td><strong>Grounded Local RAG Engine</strong></td>
+                <td>Constrained strictly to active records + Phase 1 PMIDs/DOIs</td>
+                <td>Mandatory AI-generated warning badge on every clinical answer</td>
+                <td>100% Free; zero paid API keys required</td>
+                <td>Instant offline clinical query panel with source-row audit</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>⚖️ Safety, Privacy &amp; Egyptian Law 151/2020 Compliance Statement</h3>
+        <div class="callout-success">
+          <p style="margin-top:0;"><strong>1. 100% Synthetic Data &amp; Egyptian Law 151/2020 Compliance:</strong><br/>
+          All patient records (<code>PAT-101</code> through <code>PAT-135</code>, plus any TA showcase records added live) are <strong>100% synthetic</strong>. Zero real patient names, National IDs, phone numbers, medical record numbers, or identifiable images (PII/PHI) exist in this application, ensuring full compliance with <strong>Egyptian Law No. 151 of 2020 on the Protection of Personal Data</strong>.</p>
+          <p style="margin-bottom:0;"><strong>2. Human-in-the-Loop (HITL) Clinical Safeguards:</strong><br/>
+          • <strong>What AI May Do:</strong> Aggregate synthetic cohort metrics, surface Phase 1 guideline thresholds (ACC/AHA 2017, ADA 2024, GOLD 2024, AHA/ACC/HFSA 2022, KDIGO 2024), and highlight Red-Flag cases for triage.<br/>
+          • <strong>What AI May NOT Do:</strong> Autonomously diagnose, prescribe or alter medication doses, bypass clinical auscultation, or release unreviewed summaries to patients.<br/>
+          • <strong>Mandatory Doctor Sign-Off:</strong> Every Red-Flag alert and every AI Consult insight requires verification and electronic sign-off by a <strong>named licensed physician</strong> before clinical action.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ============================================================================
+// 1. PHASE 1 EVIDENCE-BASED GUIDELINES (100% GROUNDED WITH PMIDs / DOIs)
+// ============================================================================
+const PHASE1_GUIDELINES = {
+  "Essential HTN": {
+    guideline: "ACC/AHA High Blood Pressure Guidelines (2017) & JNC 8",
+    pmid_doi: "PMID: 29133354 | DOI: 10.1161/HYP.0000000000000065",
+    management: "Stage 1: Lifestyle + 1st-line (ACEi/ARB, CCB, Thiazide). Stage 2 (>=140/90): 2 first-line agents. Target <130/80 mmHg. Guardrail: HTN Urgency (>180/120 without end-organ damage) uses oral adjustment, not rapid IV lowering."
+  },
+  "T2DM": {
+    guideline: "ADA Standards of Care in Diabetes (2024)",
+    pmid_doi: "PMID: 38079583 | DOI: 10.2337/dc24-S001",
+    management: "First-line: Metformin + lifestyle. Add SGLT2i or GLP-1 RA if ASCVD, HF, or CKD regardless of HbA1c. Target HbA1c <7.0% for most non-pregnant adults."
+  },
+  "COPD": {
+    guideline: "GOLD Global Strategy for Diagnosis, Management, and Prevention of COPD (2024)",
+    pmid_doi: "PMID: 36780962 | DOI: 10.1183/13993003.00200-2023",
+    management: "Group A: LAMA or LABA. Group B: LAMA + LABA. Group E: LAMA + LABA (+ ICS if blood eosinophils >=300 cells/uL). Smoking cessation essential."
+  },
+  "HFrEF": {
+    guideline: "AHA/ACC/HFSA Guideline for Management of Heart Failure (2022)",
+    pmid_doi: "PMID: 35363486 | DOI: 10.1161/CIR.0000000000001063",
+    management: "4 Pillars of GDMT: (1) ARNI (Sacubitril/Valsartan) or ACEi/ARB, (2) Evidence-based Beta-Blocker, (3) MRA, (4) SGLT2i + Loop diuretics for congestion."
+  },
+  "CKD": {
+    guideline: "KDIGO Clinical Practice Guideline for Evaluation and Management of CKD (2024)",
+    pmid_doi: "PMID: 38485458 | DOI: 10.1016/j.kint.2023.10.018",
+    management: "Max-tolerated ACEi/ARB if albuminuric, SGLT2i (eGFR >=20), Non-steroidal MRA (Finerenone). Target SBP <120 mmHg. Nephrology referral if eGFR <30."
+  }
+};
+
+// ============================================================================
+// 2. EMBEDDED 35 SYNTHETIC PATIENT RECORDS (FROM PHASE 2 DATASET PDF)
+// ============================================================================
+const INITIAL_PATIENTS = [
+  {Patient_ID:"PAT-101",Age:58,Sex:"M",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-10-04",SBP:138,DBP:86,HR:72,SpO2:98,Temp_C:null,Symptom_Presentation:"Asymptomatic routine check",eGFR:84,Creatinine:0.9,Potassium:4.2,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 138/86, HR 72, SpO2 98% | Symptom: Asymptomatic routine check",Biomarkers_Key_Labs:"eGFR 84, K+ 4.2, Cr 0.9",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Routine Outpatient GDMT Titration",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-102",Age:64,Sex:"F",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-10-12",SBP:154,DBP:94,HR:78,SpO2:97,Temp_C:null,Symptom_Presentation:"Occasional morning occipital headache",eGFR:72,Creatinine:1.1,Potassium:4.4,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 154/94, HR 78, SpO2 97% | Symptom: Occasional morning occipital headache",Biomarkers_Key_Labs:"eGFR 72, K+ 4.4, Cr 1.1",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Add Calcium Channel Blocker (Amlodipine 5mg)",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-103",Age:51,Sex:"M",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-10-19",SBP:188,DBP:116,HR:96,SpO2:96,Temp_C:null,Symptom_Presentation:"Severe headache, visual blurring, papilledema",eGFR:68,Creatinine:1.2,Potassium:4.1,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 188/116, HR 96, SpO2 96% | Symptom: Severe headache, visual blurring, papilledema",Biomarkers_Key_Labs:"eGFR 68, K+ 4.1, Cr 1.2",Acuity_Status:"RED FLAG: HTN Emergency",Is_Red_Flag:true,Red_Flag_Trigger:"Hypertensive Emergency with End-Organ Damage",Clinical_Disposition_GDMT_Action:"EMERGENCY: IV Labetalol, ICU Transfer",Phase3_Automation_Hook:"CRITICAL ALERT: Emergency Physician Phone Call + Email Digest"},
+  {Patient_ID:"PAT-104",Age:72,Sex:"F",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-10-27",SBP:162,DBP:98,HR:68,SpO2:96,Temp_C:null,Symptom_Presentation:"Mild fatigue, no acute dyspnea",eGFR:58,Creatinine:1.3,Potassium:4.6,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 162/98, HR 68, SpO2 96% | Symptom: Mild fatigue, no acute dyspnea",Biomarkers_Key_Labs:"eGFR 58, K+ 4.6, Cr 1.3",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Escalate ACEi dose, sodium restriction",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-105",Age:49,Sex:"M",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-11-03",SBP:142,DBP:90,HR:80,SpO2:99,Temp_C:null,Symptom_Presentation:"Asymptomatic clinic follow-up",eGFR:91,Creatinine:0.8,Potassium:4.3,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 142/90, HR 80, SpO2 99% | Symptom: Asymptomatic clinic follow-up",Biomarkers_Key_Labs:"eGFR 91, K+ 4.3, Cr 0.8",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Maintain ARB + Lifestyle modification",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-106",Age:67,Sex:"M",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-11-11",SBP:182,DBP:108,HR:84,SpO2:97,Temp_C:null,Symptom_Presentation:"Asymptomatic severe BP spike",eGFR:64,Creatinine:1.2,Potassium:4.5,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 182/108, HR 84, SpO2 97% | Symptom: Asymptomatic severe BP spike",Biomarkers_Key_Labs:"eGFR 64, K+ 4.5, Cr 1.2",Acuity_Status:"RED FLAG: HTN Urgency",Is_Red_Flag:true,Red_Flag_Trigger:"Hypertensive Urgency (Asymptomatic severe BP)",Clinical_Disposition_GDMT_Action:"URGENT: Oral Captopril, 24h Re-evaluation",Phase3_Automation_Hook:"HIGH ALERT: Urgent Outpatient Nurse Follow-Up Task"},
+  {Patient_ID:"PAT-107",Age:55,Sex:"F",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-11-18",SBP:134,DBP:84,HR:74,SpO2:98,Temp_C:null,Symptom_Presentation:"Controlled on 2 agents",eGFR:78,Creatinine:1.0,Potassium:4.2,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 134/84, HR 74, SpO2 98% | Symptom: Controlled on 2 agents",Biomarkers_Key_Labs:"eGFR 78, K+ 4.2, Cr 1.0",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Continue Monitored Therapy",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-108",Age:61,Sex:"M",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-11-25",SBP:158,DBP:96,HR:76,SpO2:96,Temp_C:null,Symptom_Presentation:"Dizziness on standing",eGFR:70,Creatinine:1.1,Potassium:4.0,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 158/96, HR 76, SpO2 96% | Symptom: Dizziness on standing",Biomarkers_Key_Labs:"eGFR 70, K+ 4.0, Cr 1.1",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Adjust Thiazide timing, orthostatic BP check",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-109",Age:78,Sex:"F",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-12-02",SBP:146,DBP:88,HR:66,SpO2:95,Temp_C:null,Symptom_Presentation:"Isolated systolic HTN in elderly",eGFR:52,Creatinine:1.4,Potassium:4.7,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 146/88, HR 66, SpO2 95% | Symptom: Isolated systolic HTN in elderly",Biomarkers_Key_Labs:"eGFR 52, K+ 4.7, Cr 1.4",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Low-dose ARB + Amlodipine",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-110",Age:44,Sex:"M",Primary_Diagnosis:"Essential HTN",Encounter_Date:"2026-12-10",SBP:140,DBP:92,HR:82,SpO2:98,Temp_C:null,Symptom_Presentation:"Work-related stress",eGFR:95,Creatinine:0.8,Potassium:4.3,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 140/92, HR 82, SpO2 98% | Symptom: Work-related stress",Biomarkers_Key_Labs:"eGFR 95, K+ 4.3, Cr 0.8",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Lifestyle intervention + DASH diet",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-111",Age:52,Sex:"F",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-10-06",SBP:128,DBP:80,HR:74,SpO2:98,Temp_C:null,Symptom_Presentation:"Polydipsia, mild fatigue",eGFR:88,Creatinine:null,Potassium:null,HbA1c:7.4,Glucose:142,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 128/80, HR 74, SpO2 98% | Symptom: Polydipsia, mild fatigue",Biomarkers_Key_Labs:"HbA1c 7.4%, eGFR 88, Glu 142",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Metformin 1000mg BID + Lifestyle",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-112",Age:63,Sex:"M",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-10-15",SBP:136,DBP:84,HR:78,SpO2:97,Temp_C:null,Symptom_Presentation:"Uncontrolled hyperglycemia, nocturia",eGFR:76,Creatinine:null,Potassium:null,HbA1c:9.2,Glucose:215,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 136/84, HR 78, SpO2 97% | Symptom: Uncontrolled hyperglycemia, nocturia",Biomarkers_Key_Labs:"HbA1c 9.2%, eGFR 76, Glu 215",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Add SGLT2i (Empagliflozin 10mg)",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-113",Age:47,Sex:"M",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-10-22",SBP:110,DBP:70,HR:112,SpO2:96,Temp_C:null,Symptom_Presentation:"Kussmaul breathing, confusion, dehydration",eGFR:null,Creatinine:null,Potassium:null,HbA1c:12.8,Glucose:495,HCO3:11,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 110/70, HR 112, SpO2 96% | Symptom: Kussmaul breathing, confusion, dehydration",Biomarkers_Key_Labs:"HbA1c 12.8%, Glu 495, HCO3 11",Acuity_Status:"RED FLAG: DKA / HHS Crisis",Is_Red_Flag:true,Red_Flag_Trigger:"Diabetic Ketoacidosis (DKA) / HHS Crisis",Clinical_Disposition_GDMT_Action:"EMERGENCY: IV Fluids, Insulin Drip, ICU",Phase3_Automation_Hook:"CRITICAL ALERT: Stat Lab Escalation + ICU Bed Request"},
+  {Patient_ID:"PAT-114",Age:59,Sex:"F",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-10-30",SBP:130,DBP:82,HR:72,SpO2:98,Temp_C:null,Symptom_Presentation:"Neuropathic tingling in toes",eGFR:65,Creatinine:null,Potassium:null,HbA1c:8.1,Glucose:178,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 130/82, HR 72, SpO2 98% | Symptom: Neuropathic tingling in toes",Biomarkers_Key_Labs:"HbA1c 8.1%, eGFR 65, Glu 178",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Add GLP-1 RA (Semaglutide 0.5mg)",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-115",Age:70,Sex:"M",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-11-08",SBP:122,DBP:76,HR:68,SpO2:97,Temp_C:null,Symptom_Presentation:"Profuse sweating, tremor, confusion",eGFR:60,Creatinine:null,Potassium:null,HbA1c:6.8,Glucose:42,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 122/76, HR 68, SpO2 97% | Symptom: Profuse sweating, tremor, confusion",Biomarkers_Key_Labs:"HbA1c 6.8%, eGFR 60, Glu 42",Acuity_Status:"RED FLAG: Severe Hypoglycemia",Is_Red_Flag:true,Red_Flag_Trigger:"Severe Iatrogenic Hypoglycemia",Clinical_Disposition_GDMT_Action:"URGENT: IV 50% Dextrose, Sulfonylurea Stop",Phase3_Automation_Hook:"HIGH ALERT: Pharmacy Drug Safety Review Trigger"},
+  {Patient_ID:"PAT-116",Age:56,Sex:"F",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-11-14",SBP:132,DBP:84,HR:76,SpO2:98,Temp_C:null,Symptom_Presentation:"Weight loss goal",eGFR:82,Creatinine:null,Potassium:null,HbA1c:7.8,Glucose:156,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 132/84, HR 76, SpO2 98% | Symptom: Weight loss goal",Biomarkers_Key_Labs:"HbA1c 7.8%, eGFR 82, Glu 156",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"GLP-1 RA dose escalation",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-117",Age:68,Sex:"M",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-11-22",SBP:138,DBP:86,HR:74,SpO2:96,Temp_C:null,Symptom_Presentation:"Microalbuminuria present",eGFR:54,Creatinine:null,Potassium:null,HbA1c:8.6,Glucose:198,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 138/86, HR 74, SpO2 96% | Symptom: Microalbuminuria present",Biomarkers_Key_Labs:"HbA1c 8.6%, eGFR 54, Glu 198",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Confirm SGLT2i + ACEi for renal protection",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-118",Age:43,Sex:"F",Primary_Diagnosis:"T2DM",Encounter_Date:"2026-12-05",SBP:124,DBP:78,HR:80,SpO2:99,Temp_C:null,Symptom_Presentation:"Newly diagnosed T2DM",eGFR:92,Creatinine:null,Potassium:null,HbA1c:7.1,Glucose:138,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 124/78, HR 80, SpO2 99% | Symptom: Newly diagnosed T2DM",Biomarkers_Key_Labs:"HbA1c 7.1%, eGFR 92, Glu 138",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Metformin initiation + Diabetes Education",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-119",Age:66,Sex:"M",Primary_Diagnosis:"COPD",Encounter_Date:"2026-10-09",SBP:132,DBP:82,HR:84,SpO2:93,Temp_C:null,Symptom_Presentation:"Exertional dyspnea, chronic cough",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:0.58,FEV1_Pct_Pred:62,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 132/82, HR 84, SpO2 93% | Symptom: Exertional dyspnea, chronic cough",Biomarkers_Key_Labs:"FEV1/FVC 0.58, FEV1 62% pred",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"LAMA/LABA Inhaler (Tiotropium/Olodaterol)",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-120",Age:71,Sex:"F",Primary_Diagnosis:"COPD",Encounter_Date:"2026-10-18",SBP:140,DBP:88,HR:98,SpO2:84,Temp_C:null,Symptom_Presentation:"Acute dyspnea, cyanosis, somnolence",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:0.44,FEV1_Pct_Pred:null,pCO2:68,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 140/88, HR 98, SpO2 84% | Symptom: Acute dyspnea, cyanosis, somnolence",Biomarkers_Key_Labs:"FEV1/FVC 0.44, pCO2 68 mmHg",Acuity_Status:"RED FLAG: Acute Hypercapnia",Is_Red_Flag:true,Red_Flag_Trigger:"Acute Hypercapnic Respiratory Failure",Clinical_Disposition_GDMT_Action:"EMERGENCY: NIV (BiPAP), ICU admission",Phase3_Automation_Hook:"CRITICAL ALERT: Respiratory Therapy Urgent Callout"},
+  {Patient_ID:"PAT-121",Age:59,Sex:"M",Primary_Diagnosis:"COPD",Encounter_Date:"2026-10-28",SBP:128,DBP:78,HR:88,SpO2:92,Temp_C:null,Symptom_Presentation:"Frequent exacerbations (2/year)",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:0.54,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:320,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 128/78, HR 88, SpO2 92% | Symptom: Frequent exacerbations (2/year)",Biomarkers_Key_Labs:"FEV1/FVC 0.54, Eosinophils 320",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Triple Therapy (ICS/LAMA/LABA)",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-122",Age:74,Sex:"M",Primary_Diagnosis:"COPD",Encounter_Date:"2026-11-05",SBP:148,DBP:90,HR:108,SpO2:87,Temp_C:38.6,Symptom_Presentation:"Increased purulent sputum, fever, wheeze",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:0.48,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 148/90, HR 108, SpO2 87% | Symptom: Increased purulent sputum, fever, wheeze",Biomarkers_Key_Labs:"FEV1/FVC 0.48, Temp 38.6°C",Acuity_Status:"RED FLAG: Severe COPD Exacerbation",Is_Red_Flag:true,Red_Flag_Trigger:"Severe Infective COPD Exacerbation",Clinical_Disposition_GDMT_Action:"URGENT: Systemic Steroids + Antibiotics + O2",Phase3_Automation_Hook:"HIGH ALERT: Same-Day Pulmonary Clinic Slot Assignment"},
+  {Patient_ID:"PAT-123",Age:62,Sex:"F",Primary_Diagnosis:"COPD",Encounter_Date:"2026-11-16",SBP:126,DBP:80,HR:80,SpO2:94,Temp_C:null,Symptom_Presentation:"Stable post-rehabilitation",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:0.61,FEV1_Pct_Pred:68,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 126/80, HR 80, SpO2 94% | Symptom: Stable post-rehabilitation",Biomarkers_Key_Labs:"FEV1/FVC 0.61, FEV1 68% pred",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Continue maintenance inhalers + Pulmonary Rehab",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-124",Age:69,Sex:"M",Primary_Diagnosis:"COPD",Encounter_Date:"2026-12-01",SBP:134,DBP:84,HR:86,SpO2:91,Temp_C:null,Symptom_Presentation:"Morning cough with clear phlegm",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:0.52,FEV1_Pct_Pred:54,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 134/84, HR 86, SpO2 91% | Symptom: Morning cough with clear phlegm",Biomarkers_Key_Labs:"FEV1/FVC 0.52, FEV1 54% pred",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Review inhaler technique, influenza vaccine",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-125",Age:65,Sex:"M",Primary_Diagnosis:"HFrEF",Encounter_Date:"2026-10-02",SBP:118,DBP:74,HR:68,SpO2:96,Temp_C:null,Symptom_Presentation:"NYHA Class II dyspnea, no edema",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:32,NT_proBNP:1450,Vitals_Presentation:"BP 118/74, HR 68, SpO2 96% | Symptom: NYHA Class II dyspnea, no edema",Biomarkers_Key_Labs:"LVEF 32%, NT-proBNP 1450",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"GDMT 4 Pillars: ARNI, Beta-blocker, MRA, SGLT2i",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-126",Age:73,Sex:"F",Primary_Diagnosis:"HFrEF",Encounter_Date:"2026-10-14",SBP:88,DBP:54,HR:118,SpO2:85,Temp_C:null,Symptom_Presentation:"Cold extremities, orthopnea, severe edema",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:22,NT_proBNP:5800,Vitals_Presentation:"BP 88/54, HR 118, SpO2 85% | Symptom: Cold extremities, orthopnea, severe edema",Biomarkers_Key_Labs:"LVEF 22%, NT-proBNP 5800",Acuity_Status:"RED FLAG: Cardiogenic Shock",Is_Red_Flag:true,Red_Flag_Trigger:"Cardiogenic Shock & Low Output HF",Clinical_Disposition_GDMT_Action:"EMERGENCY: Inotropes (Dobutamine), IV Loop Diuretic, CCU",Phase3_Automation_Hook:"CRITICAL ALERT: Cardiology On-Call Attending Alert"},
+  {Patient_ID:"PAT-127",Age:58,Sex:"M",Primary_Diagnosis:"HFrEF",Encounter_Date:"2026-10-25",SBP:124,DBP:78,HR:72,SpO2:95,Temp_C:null,Symptom_Presentation:"NYHA Class II, mild fatigue",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:35,NT_proBNP:980,Vitals_Presentation:"BP 124/78, HR 72, SpO2 95% | Symptom: NYHA Class II, mild fatigue",Biomarkers_Key_Labs:"LVEF 35%, NT-proBNP 980",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Titrate Sacubitril/Valsartan to target dose",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-128",Age:69,Sex:"F",Primary_Diagnosis:"HFrEF",Encounter_Date:"2026-11-09",SBP:152,DBP:92,HR:104,SpO2:88,Temp_C:null,Symptom_Presentation:"Flash pulmonary edema, pink frothy sputum",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:28,NT_proBNP:3400,Vitals_Presentation:"BP 152/92, HR 104, SpO2 88% | Symptom: Flash pulmonary edema, pink frothy sputum",Biomarkers_Key_Labs:"LVEF 28%, NT-proBNP 3400",Acuity_Status:"RED FLAG: Acute Decompensated HF",Is_Red_Flag:true,Red_Flag_Trigger:"Flash Pulmonary Edema",Clinical_Disposition_GDMT_Action:"EMERGENCY: IV Furosemide bolus, IV Nitroglycerin",Phase3_Automation_Hook:"CRITICAL ALERT: Emergency Dept Resuscitation Trigger"},
+  {Patient_ID:"PAT-129",Age:61,Sex:"M",Primary_Diagnosis:"HFrEF",Encounter_Date:"2026-11-20",SBP:112,DBP:70,HR:64,SpO2:97,Temp_C:null,Symptom_Presentation:"Compensated NYHA Class I",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:38,NT_proBNP:620,Vitals_Presentation:"BP 112/70, HR 64, SpO2 97% | Symptom: Compensated NYHA Class I",Biomarkers_Key_Labs:"LVEF 38%, NT-proBNP 620",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Maintain quadruple therapy, daily weight log",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-130",Age:77,Sex:"F",Primary_Diagnosis:"HFrEF",Encounter_Date:"2026-12-08",SBP:106,DBP:68,HR:62,SpO2:95,Temp_C:null,Symptom_Presentation:"Mild bilateral ankle swelling (+1)",eGFR:null,Creatinine:null,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:30,NT_proBNP:1800,Vitals_Presentation:"BP 106/68, HR 62, SpO2 95% | Symptom: Mild bilateral ankle swelling (+1)",Biomarkers_Key_Labs:"LVEF 30%, NT-proBNP 1800",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Adjust Furosemide dose, electrolyte panel",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-131",Age:67,Sex:"M",Primary_Diagnosis:"CKD",Encounter_Date:"2026-10-11",SBP:136,DBP:82,HR:74,SpO2:97,Temp_C:null,Symptom_Presentation:"Stage 3b CKD, asymptomatic",eGFR:42,Creatinine:null,Potassium:4.5,HbA1c:null,Glucose:null,HCO3:null,uACR:180,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 136/82, HR 74, SpO2 97% | Symptom: Stage 3b CKD, asymptomatic",Biomarkers_Key_Labs:"eGFR 42, uACR 180 mg/g, K+ 4.5",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"SGLT2i + ACEi for renoprotection",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-132",Age:75,Sex:"F",Primary_Diagnosis:"CKD",Encounter_Date:"2026-10-21",SBP:158,DBP:92,HR:82,SpO2:94,Temp_C:null,Symptom_Presentation:"Peaked T waves on ECG, lethargy, nausea",eGFR:14,Creatinine:4.2,Potassium:6.9,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 158/92, HR 82, SpO2 94% | Symptom: Peaked T waves on ECG, lethargy, nausea",Biomarkers_Key_Labs:"eGFR 14, K+ 6.9 mEq/L, Cr 4.2",Acuity_Status:"RED FLAG: Severe Hyperkalemia",Is_Red_Flag:true,Red_Flag_Trigger:"Severe Life-Threatening Hyperkalemia",Clinical_Disposition_GDMT_Action:"EMERGENCY: IV Calcium Gluconate, Insulin/D60, Dialysis",Phase3_Automation_Hook:"CRITICAL ALERT: Nephrology Emergency Dialysis Call"},
+  {Patient_ID:"PAT-133",Age:60,Sex:"M",Primary_Diagnosis:"CKD",Encounter_Date:"2026-11-02",SBP:130,DBP:80,HR:70,SpO2:98,Temp_C:null,Symptom_Presentation:"Stage 3a CKD follow-up",eGFR:52,Creatinine:null,Potassium:4.4,HbA1c:null,Glucose:null,HCO3:null,uACR:95,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 130/80, HR 70, SpO2 98% | Symptom: Stage 3a CKD follow-up",Biomarkers_Key_Labs:"eGFR 52, uACR 95 mg/g, K+ 4.4",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"BP control <130/80, avoid NSAIDs",Phase3_Automation_Hook:""},
+  {Patient_ID:"PAT-134",Age:81,Sex:"F",Primary_Diagnosis:"CKD",Encounter_Date:"2026-11-15",SBP:164,DBP:94,HR:88,SpO2:93,Temp_C:null,Symptom_Presentation:"Acute oliguria following contrast CT",eGFR:18,Creatinine:3.6,Potassium:null,HbA1c:null,Glucose:null,HCO3:null,uACR:null,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 164/94, HR 88, SpO2 93% | Symptom: Acute oliguria following contrast CT",Biomarkers_Key_Labs:"eGFR 18 (drop from 40), Cr 3.6",Acuity_Status:"RED FLAG: Acute-on-Chronic AKI",Is_Red_Flag:true,Red_Flag_Trigger:"Acute-on-Chronic Kidney Injury (Contrast-induced)",Clinical_Disposition_GDMT_Action:"URGENT: IV Isotonic Saline, Nephrology Consult",Phase3_Automation_Hook:"HIGH ALERT: Nephrotoxic Medication Hard-Stop Alert"},
+  {Patient_ID:"PAT-135",Age:54,Sex:"M",Primary_Diagnosis:"CKD",Encounter_Date:"2026-12-03",SBP:128,DBP:78,HR:72,SpO2:98,Temp_C:null,Symptom_Presentation:"Stage 3a CKD baseline",eGFR:58,Creatinine:null,Potassium:4.3,HbA1c:null,Glucose:null,HCO3:null,uACR:45,FEV1_FVC:null,FEV1_Pct_Pred:null,pCO2:null,Eosinophils:null,LVEF:null,NT_proBNP:null,Vitals_Presentation:"BP 128/78, HR 72, SpO2 98% | Symptom: Stage 3a CKD baseline",Biomarkers_Key_Labs:"eGFR 58, uACR 45 mg/g, K+ 4.3",Acuity_Status:"STABLE",Is_Red_Flag:false,Red_Flag_Trigger:"",Clinical_Disposition_GDMT_Action:"Dietary protein restriction, renal lab tracking",Phase3_Automation_Hook:""}
+];
+
+const STORAGE_KEY = "internal_medicine_phase2_patients_v1";
+
+function loadStore() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length >= 35) return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(INITIAL_PATIENTS));
+}
+
+function saveStore(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+let allPatients = loadStore();
+
+// ============================================================================
+// 3. HELPERS & MATHEMATICAL KPI ENGINE
+// ============================================================================
+function getAgeGroup(age) {
+  if (age == null || isNaN(age)) return "Unknown";
+  if (age < 50) return "<50";
+  if (age <= 65) return "50-65";
+  return ">65";
+}
+
+function normalizeRecord(r) {
+  const num = (v) => (v === "" || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+  const acuity = String(r.Acuity_Status || "STABLE");
+  const isRF = String(r.Is_Red_Flag).toLowerCase() === "true" || acuity.toUpperCase().includes("RED FLAG");
+  return {
+    ...r,
+    Age: num(r.Age),
+    SBP: num(r.SBP),
+    DBP: num(r.DBP),
+    HR: num(r.HR),
+    SpO2: num(r.SpO2),
+    Temp_C: num(r.Temp_C),
+    eGFR: num(r.eGFR),
+    Creatinine: num(r.Creatinine),
+    Potassium: num(r.Potassium),
+    HbA1c: num(r.HbA1c),
+    Glucose: num(r.Glucose),
+    HCO3: num(r.HCO3),
+    uACR: num(r.uACR),
+    FEV1_FVC: num(r.FEV1_FVC),
+    FEV1_Pct_Pred: num(r.FEV1_Pct_Pred),
+    pCO2: num(r.pCO2),
+    Eosinophils: num(r.Eosinophils),
+    LVEF: num(r.LVEF),
+    NT_proBNP: num(r.NT_proBNP),
+    Acuity_Status: acuity,
+    Is_Red_Flag: isRF,
+    Age_Group: getAgeGroup(num(r.Age)),
+    Vitals_Presentation: r.Vitals_Presentation || "",
+    Biomarkers_Key_Labs: r.Biomarkers_Key_Labs || "",
+    Red_Flag_Trigger: r.Red_Flag_Trigger || "",
+    Clinical_Disposition_GDMT_Action: r.Clinical_Disposition_GDMT_Action || "",
+    Phase3_Automation_Hook: r.Phase3_Automation_Hook || ""
+  };
+}
+
+function computeKPIs(rows) {
+  const totalN = rows.length;
+  const rfRows = rows.filter(r => r.Is_Red_Flag);
+  const rfRate = totalN ? (rfRows.length / totalN) * 100 : 0;
+
+  const hfref = rows.filter(r => r.Primary_Diagnosis === "HFrEF");
+  const hfref4P = hfref.filter(r => /4 Pillars|quadruple|Sacubitril\/Valsartan|Titrate/i.test(r.Clinical_Disposition_GDMT_Action));
+  const hfrefRate = hfref.length ? (hfref4P.length / hfref.length) * 100 : 0;
+
+  const stable = rows.filter(r => !r.Is_Red_Flag);
+  const gdmtComp = stable.filter(r => /GDMT|4 Pillars|quadruple|Triple|LAMA\/LABA|SGLT2i|GLP-1|Metformin|ARB|ACEi|Calcium Channel|Thiazide|Furosemide|Continue|Maintain|Titrate|Escalate|Lifestyle/i.test(r.Clinical_Disposition_GDMT_Action));
+  const gdmtCompRate = stable.length ? (gdmtComp.length / stable.length) * 100 : 0;
+
+  const htn = rows.filter(r => r.Primary_Diagnosis === "Essential HTN");
+  const htnCrisis = htn.filter(r => (r.SBP !== null && r.SBP >= 180) || (r.DBP !== null && r.DBP >= 110));
+  const htnRate = htn.length ? (htnCrisis.length / htn.length) * 100 : 0;
+
+  const t2dm = rows.filter(r => r.Primary_Diagnosis === "T2DM");
+  const glycemic = t2dm.filter(r => (r.Glucose !== null && (r.Glucose > 300 || r.Glucose < 54)) || /DKA|HHS|Hypoglycemia/i.test(r.Acuity_Status));
+  const hyperk = rows.filter(r => (r.Potassium !== null && r.Potassium > 6.5) || /Hyperkalemia/i.test(r.Acuity_Status));
+  const glyFreq = t2dm.length ? (glycemic.length / t2dm.length) * 100 : 0;
+
+  const copd = rows.filter(r => r.Primary_Diagnosis === "COPD");
+  const copdExac = copd.filter(r => (r.SpO2 !== null && r.SpO2 < 90) || (r.Temp_C !== null && r.Temp_C >= 38.0) || /Hypercapnia|Exacerbation/i.test(r.Acuity_Status));
+  const copdRate = copd.length ? (copdExac.length / copd.length) * 100 : 0;
+
+  const cardiorenal = rows.filter(r => r.Primary_Diagnosis === "HFrEF" || r.Primary_Diagnosis === "CKD");
+  const cardiorenalRF = cardiorenal.filter(r => r.Is_Red_Flag);
+  const cardiorenalRate = cardiorenal.length ? (cardiorenalRF.length / cardiorenal.length) * 100 : 0;
+
+  return {
+    totalN, rfN: rfRows.length, rfRate,
+    hfrefN: hfref.length, hfref4PN: hfref4P.length, hfrefRate,
+    stableN: stable.length, gdmtCompN: gdmtComp.length, gdmtCompRate,
+    htnN: htn.length, htnCrisisN: htnCrisis.length, htnRate,
+    glyN: glycemic.length, hyperkN: hyperk.length, glyHyperkTotal: glycemic.length + hyperk.length,
+    t2dmN: t2dm.length, glyFreq,
+    copdN: copd.length, copdExacN: copdExac.length, copdRate,
+    cardiorenalN: cardiorenal.length, cardiorenalRFN: cardiorenalRF.length, cardiorenalRate
+  };
+}
+
+function getFilteredPatients() {
+  const checkedDx = Array.from(document.querySelectorAll(".dx-filter:checked")).map(el => el.value);
+  const acuity = document.getElementById("filter-acuity").value;
+  const sex = document.getElementById("filter-sex").value;
+
+  return allPatients.map(normalizeRecord).filter(r => {
+    if (!checkedDx.includes(r.Primary_Diagnosis)) return false;
+    if (acuity === "RED_FLAG" && !r.Is_Red_Flag) return false;
+    if (acuity === "STABLE" && r.Is_Red_Flag) return false;
+    if (sex !== "ALL" && r.Sex !== sex) return false;
+    return true;
+  });
+}
+
+// ============================================================================
+// 4. RENDERING: KPIs, CHARTS, TABLES & TRACEABILITY MATRIX
+// ============================================================================
+function renderFilterCheckboxes() {
+  const container = document.getElementById("filter-dx-group");
+  const existingChecked = new Set(Array.from(document.querySelectorAll(".dx-filter:checked")).map(e => e.value));
+  const diseases = Array.from(new Set(allPatients.map(p => p.Primary_Diagnosis)));
+  const useExisting = container.children.length > 0;
+
+  container.innerHTML = "";
+  diseases.forEach(dx => {
+    const label = document.createElement("label");
+    label.className = "checkbox-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.className = "dx-filter";
+    cb.value = dx;
+    cb.checked = useExisting ? existingChecked.has(dx) : true;
+    cb.addEventListener("change", updateDashboard);
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(dx));
+    container.appendChild(label);
+  });
+}
+
+function renderKPIs(filtered, full) {
+  const k = computeKPIs(filtered);
+  const kf = computeKPIs(full);
+
+  document.getElementById("live-status-pill").textContent = `Active Cohort: ${kf.totalN} Synthetic Cases`;
+  document.getElementById("kpi-total").textContent = `N = ${k.totalN}`;
+  document.getElementById("kpi-total-sub").textContent = `Full Log: ${kf.totalN} Synthetic Cases`;
+
+  document.getElementById("kpi-rf-rate").textContent = `${k.rfRate.toFixed(1)}%`;
+  document.getElementById("kpi-rf-sub").textContent = `${k.rfN} / ${k.totalN} cases (Target <15.0%)`;
+
+  document.getElementById("kpi-gdmt-rate").textContent = `${k.hfrefRate.toFixed(1)}%`;
+  document.getElementById("kpi-gdmt-sub").textContent = `Overall GDMT Compliance: ${k.gdmtCompRate.toFixed(1)}%`;
+
+  document.getElementById("kpi-htn-rate").textContent = `${k.htnRate.toFixed(1)}%`;
+  document.getElementById("kpi-htn-sub").textContent = `${k.htnCrisisN} / ${k.htnN} HTN (Target <10.0%)`;
+
+  document.getElementById("kpi-gly-k").textContent = `${k.glyHyperkTotal} Cases`;
+  document.getElementById("kpi-gly-k-sub").textContent = `Glycemic: ${k.glyN} | K+ >6.5: ${k.hyperkN}`;
+
+  document.getElementById("sec-glycemic").innerHTML = `<strong>Glycemic Crisis Frequency (T2DM):</strong> ${k.glyFreq.toFixed(1)}% (${k.glyN}/${k.t2dmN} | Target &lt;12.0%)`;
+  document.getElementById("sec-copd").innerHTML = `<strong>COPD Acute Exacerbation Rate:</strong> ${k.copdRate.toFixed(1)}% (${k.copdExacN}/${k.copdN} | Target &lt;20.0%)`;
+  document.getElementById("sec-cardiorenal").innerHTML = `<strong>Cardiorenal Risk Index (HFrEF+CKD):</strong> ${k.cardiorenalRate.toFixed(1)}% (${k.cardiorenalRFN}/${k.cardiorenalN} | Target &lt;18.0%)`;
+
+  // KPI Matrix (Full Log Audit)
+  const matrixRows = [
+    ["Red-Flag Emergency Rate (%)", "&lt; 15.0% Outpatient", "(Count(Is_Red_Flag == true) / Total Encounters) × 100", `${kf.rfN} / ${kf.totalN} = <strong>${kf.rfRate.toFixed(1)}%</strong>`, "Acuity_Status, Is_Red_Flag"],
+    ["GDMT 4-Pillar Adherence Rate (HFrEF %)", "&gt; 85.0% Eligible", "(HFrEF on 4 Pillars or ARNI Titration / Total HFrEF) × 100", `${kf.hfref4PN} / ${kf.hfrefN} = <strong>${kf.hfrefRate.toFixed(1)}%</strong>`, "Primary_Diagnosis, Clinical_Disposition_GDMT_Action"],
+    ["Overall GDMT Compliance Index (%)", "&gt; 85.0% Compliance", "(Stable Encounters Receiving Guideline Therapy / Total Stable) × 100", `${kf.gdmtCompN} / ${kf.stableN} = <strong>${kf.gdmtCompRate.toFixed(1)}%</strong>`, "Is_Red_Flag, Clinical_Disposition_GDMT_Action"],
+    ["Hypertensive Urgency/Crisis Rate (%)", "&lt; 10.0% HTN Cohort", "(HTN Encounters with SBP &ge;180 OR DBP &ge;110 / Total HTN) × 100", `${kf.htnCrisisN} / ${kf.htnN} = <strong>${kf.htnRate.toFixed(1)}%</strong>`, "Primary_Diagnosis, SBP, DBP"],
+    ["Glycemic Crisis &amp; Hyperkalemia Count", "0 Outpatient Crises", "Count(T2DM Glu &gt;300 or &lt;54 or DKA/HHS) + Count(K+ &gt;6.5)", `${kf.glyN} + ${kf.hyperkN} = <strong>${kf.glyHyperkTotal} Cases</strong>`, "Primary_Diagnosis, Glucose, Potassium, Acuity_Status"],
+    ["Glycemic Crisis Frequency (%)", "&lt; 12.0% T2DM Cohort", "(T2DM Crisis Encounters / Total T2DM Cohort) × 100", `${kf.glyN} / ${kf.t2dmN} = <strong>${kf.glyFreq.toFixed(1)}%</strong>`, "Primary_Diagnosis, Glucose, HCO3, Acuity_Status"],
+    ["COPD Acute Exacerbation Rate (%)", "&lt; 20.0% COPD Cohort", "(COPD with SpO2 &lt;90% OR Temp &ge;38°C OR Hypercapnia / Total COPD) × 100", `${kf.copdExacN} / ${kf.copdN} = <strong>${kf.copdRate.toFixed(1)}%</strong>`, "Primary_Diagnosis, SpO2, Temp_C, pCO2, Acuity_Status"],
+    ["Cardiorenal Risk Index (%)", "&lt; 18.0% Combined", "(HFrEF + CKD Red-Flag Encounters / Combined HFrEF + CKD) × 100", `${kf.cardiorenalRFN} / ${kf.cardiorenalN} = <strong>${kf.cardiorenalRate.toFixed(1)}%</strong>`, "Primary_Diagnosis, LVEF, eGFR, Potassium, Is_Red_Flag"]
+  ];
+  document.getElementById("kpi-matrix-tbody").innerHTML = matrixRows.map(r => `
+    <tr>
+      <td><strong>${r[0]}</strong></td>
+      <td>${r[1]}</td>
+      <td><code>${r[2]}</code></td>
+      <td>${r[3]}</td>
+      <td><code>${r[4]}</code></td>
+    </tr>
+  `).join("");
+}
+
+function renderCharts(rows) {
+  if (typeof Plotly === "undefined") {
+    ["chart-disease", "chart-trend", "chart-age", "chart-sex"].forEach(id => {
+      document.getElementById(id).innerHTML = "<p style='color:#6b7280; padding:1rem;'>Plotly CDN unavailable offline — all tables, KPIs, and AI Consult Panel remain 100% operational.</p>";
+    });
+    return;
+  }
+
+  // Order diseases by total count descending
+  const dxCounts = {};
+  rows.forEach(r => { dxCounts[r.Primary_Diagnosis] = (dxCounts[r.Primary_Diagnosis] || 0) + 1; });
+  const dxOrder = Object.keys(dxCounts).sort((a, b) => dxCounts[b] - dxCounts[a]);
+
+  // 1. Disease Stacked by Acuity
+  const stableCounts = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && !r.Is_Red_Flag).length);
+  const rfCounts = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && r.Is_Red_Flag).length);
+  Plotly.newPlot("chart-disease", [
+    { x: dxOrder, y: stableCounts, name: "Stable / Routine", type: "bar", marker: { color: "#123c69" }, text: stableCounts, textposition: "inside" },
+    { x: dxOrder, y: rfCounts, name: "Red Flag Crisis", type: "bar", marker: { color: "#c0392b" }, text: rfCounts, textposition: "inside" }
+  ], { barmode: "stack", margin: { t: 20, r: 20, b: 45, l: 45 }, yaxis: { title: "Cases" }, legend: { orientation: "h", y: 1.12 } }, { responsive: true });
+
+  // 2. Trend Over Time (by Month)
+  const months = Array.from(new Set(rows.map(r => (r.Encounter_Date || "").slice(0, 7)).filter(Boolean))).sort();
+  const mStable = months.map(m => rows.filter(r => (r.Encounter_Date || "").startsWith(m) && !r.Is_Red_Flag).length);
+  const mRF = months.map(m => rows.filter(r => (r.Encounter_Date || "").startsWith(m) && r.Is_Red_Flag).length);
+  Plotly.newPlot("chart-trend", [
+    { x: months, y: mStable, name: "Stable / Routine", type: "scatter", mode: "lines+markers", line: { color: "#0d5c63", width: 3 } },
+    { x: months, y: mRF, name: "Red Flag Crisis", type: "scatter", mode: "lines+markers", line: { color: "#c0392b", width: 3 } }
+  ], { margin: { t: 20, r: 20, b: 45, l: 45 }, xaxis: { title: "Month", type: "category" }, yaxis: { title: "Encounters" }, legend: { orientation: "h", y: 1.12 } }, { responsive: true });
+
+  // 3. Age Groups (<50, 50-65, >65)
+  const ageGroups = ["<50", "50-65", ">65"];
+  const ageColors = { "<50": "#48cae4", "50-65": "#0077b6", ">65": "#03045e" };
+  const ageTraces = ageGroups.map(ag => {
+    const vals = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && r.Age_Group === ag).length);
+    return { x: dxOrder, y: vals, name: ag, type: "bar", marker: { color: ageColors[ag] }, text: vals, textposition: "inside" };
+  });
+  Plotly.newPlot("chart-age", ageTraces, { barmode: "stack", margin: { t: 20, r: 20, b: 45, l: 45 }, yaxis: { title: "Patients" }, legend: { orientation: "h", y: 1.12 } }, { responsive: true });
+
+  // 4. Multi-axis Sex & Acuity Breakdown
+  const mStableDx = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && r.Sex === "M" && !r.Is_Red_Flag).length);
+  const fStableDx = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && r.Sex === "F" && !r.Is_Red_Flag).length);
+  const mRFDx = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && r.Sex === "M" && r.Is_Red_Flag).length);
+  const fRFDx = dxOrder.map(dx => rows.filter(r => r.Primary_Diagnosis === dx && r.Sex === "F" && r.Is_Red_Flag).length);
+  Plotly.newPlot("chart-sex", [
+    { x: dxOrder, y: mStableDx, name: "Male (Stable)", type: "bar", offsetgroup: 0, marker: { color: "#1d3557" } },
+    { x: dxOrder, y: mRFDx, name: "Male (Red Flag)", type: "bar", offsetgroup: 0, base: mStableDx, marker: { color: "#e63946" } },
+    { x: dxOrder, y: fStableDx, name: "Female (Stable)", type: "bar", offsetgroup: 1, marker: { color: "#2a9d8f" } },
+    { x: dxOrder, y: fRFDx, name: "Female (Red Flag)", type: "bar", offsetgroup: 1, base: fStableDx, marker: { color: "#f4a261" } }
+  ], { barmode: "group", margin: { t: 20, r: 20, b: 45, l: 45 }, yaxis: { title: "Patients" }, legend: { orientation: "h", y: 1.15 } }, { responsive: true });
+}
+
+function renderTables(rows) {
+  const rfRows = rows.filter(r => r.Is_Red_Flag);
+  const pct = rows.length ? ((rfRows.length / rows.length) * 100).toFixed(1) : "0.0";
+  document.getElementById("rf-table-title").textContent = `🚨 High-Priority Red-Flag Triage & Escalation Log (${rfRows.length} Cases | ${pct}%)`;
+  document.getElementById("full-table-title").textContent = `📋 Complete Synthetic Patient Case Log (${rows.length} Encounters)`;
+
+  document.getElementById("rf-tbody").innerHTML = rfRows.length ? rfRows.map(r => `
+    <tr class="red-flag-row">
+      <td><strong>${r.Patient_ID}</strong></td>
+      <td>${r.Primary_Diagnosis}</td>
+      <td><strong>${r.Red_Flag_Trigger || r.Symptom_Presentation}</strong></td>
+      <td>${r.Clinical_Disposition_GDMT_Action}</td>
+      <td><span class="badge badge-red">${r.Acuity_Status}</span></td>
+      <td>${r.Vitals_Presentation}<br/><small>${r.Biomarkers_Key_Labs}</small></td>
+      <td><small>${r.Phase3_Automation_Hook || "CRITICAL ALERT: Physician Review"}</small></td>
+    </tr>
+  `).join("") : `<tr><td colspan="7">No Red-Flag encounters match current filters.</td></tr>`;
+
+  document.getElementById("full-tbody").innerHTML = rows.map(r => `
+    <tr class="${r.Is_Red_Flag ? "red-flag-row" : ""}">
+      <td><strong>${r.Patient_ID}</strong></td>
+      <td>${r.Age}y / ${r.Sex}</td>
+      <td>${r.Age_Group}</td>
+      <td>${r.Primary_Diagnosis}</td>
+      <td>${r.Encounter_Date}</td>
+      <td>${r.Vitals_Presentation}</td>
+      <td>${r.Biomarkers_Key_Labs}</td>
+      <td><span class="badge ${r.Is_Red_Flag ? "badge-red" : "badge-green"}">${r.Acuity_Status}</span></td>
+      <td>${r.Clinical_Disposition_GDMT_Action}</td>
+    </tr>
+  `).join("");
+}
+
+// ============================================================================
+// 5. DATA-GROUNDED AI CONSULT PANEL (ZERO-HALLUCINATION LOCAL RAG)
+// ============================================================================
+function runGroundedAIConsult(query) {
+  const q = query.trim().toLowerCase();
+  const rows = allPatients.map(normalizeRecord);
+  let matched = [];
+  let lines = [];
+  let citations = [];
+
+  if (!q) return;
+
+  // 1. Specific Patient ID
+  const patMatches = q.match(/pat-\d+/g);
+  if (patMatches) {
+    const ids = patMatches.map(s => s.toUpperCase());
+    matched = rows.filter(r => ids.includes(r.Patient_ID.toUpperCase()));
+    if (!matched.length) {
+      lines.push(`No synthetic patient matching <strong>${ids.join(", ")}</strong> exists in the current ${rows.length}-case dataset.`);
+    } else {
+      matched.forEach(r => {
+        const g = PHASE1_GUIDELINES[r.Primary_Diagnosis];
+        if (g) citations.push(`<strong>${r.Primary_Diagnosis}:</strong> ${g.guideline} (${g.pmid_doi})`);
+        lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}, <strong>${r.Primary_Diagnosis}</strong>, <code>${r.Acuity_Status}</code>): ${r.Vitals_Presentation} | Labs: ${r.Biomarkers_Key_Labs} | Disposition: <em>${r.Clinical_Disposition_GDMT_Action}</em>.`);
+      });
+    }
+  }
+  // 2. eGFR thresholds
+  else if (/egfr/.test(q) && (/[<>]=?\s*\d+/.test(q) || /below 30|under 30|< 30|<30|nephrology/.test(q))) {
+    const m = q.match(/egfr\s*([<>]=?)\s*(\d+)/);
+    const op = m ? m[1] : "<";
+    const val = m ? Number(m[2]) : 30;
+    matched = rows.filter(r => {
+      if (r.eGFR === null) return false;
+      if (op === "<=") return r.eGFR <= val;
+      if (op === "<") return r.eGFR < val;
+      if (op === ">=") return r.eGFR >= val;
+      return r.eGFR > val;
+    });
+    const g = PHASE1_GUIDELINES["CKD"];
+    citations.push(`<strong>CKD:</strong> ${g.guideline} (${g.pmid_doi})`);
+    lines.push(`Found <strong>${matched.length}</strong> synthetic patient(s) with documented <strong>eGFR ${op} ${val} mL/min/1.73m²</strong>:`);
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}, ${r.Primary_Diagnosis}): <strong>eGFR ${r.eGFR}</strong>, <code>${r.Acuity_Status}</code> — <em>${r.Clinical_Disposition_GDMT_Action}</em>`));
+    if (val <= 30 && op.includes("<")) lines.push(`<br/><strong>Phase 1 Guideline Check (KDIGO 2024):</strong> Patients with eGFR &lt;30 mL/min/1.73m² require Nephrology referral; Metformin is contraindicated if eGFR &lt;30 (strict stop &lt;20).`);
+  }
+  // 3. COPD
+  else if (/copd/.test(q)) {
+    if (/triple|ics/.test(q)) {
+      matched = rows.filter(r => r.Primary_Diagnosis === "COPD" && /triple|ics/i.test(r.Clinical_Disposition_GDMT_Action));
+      lines.push(`Found <strong>${matched.length}</strong> COPD patient(s) currently on <strong>Triple Therapy (ICS/LAMA/LABA)</strong>:`);
+    } else if (/exacerbation|red flag|hypercapnia|acute/.test(q)) {
+      matched = rows.filter(r => r.Primary_Diagnosis === "COPD" && r.Is_Red_Flag);
+      lines.push(`Found <strong>${matched.length}</strong> COPD <strong>Red-Flag / Acute Exacerbation</strong> patient(s):`);
+    } else {
+      matched = rows.filter(r => r.Primary_Diagnosis === "COPD");
+      lines.push(`Found <strong>${matched.length}</strong> COPD encounter(s):`);
+    }
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}): ${r.Biomarkers_Key_Labs} | SpO2 ${r.SpO2}% — <em>${r.Clinical_Disposition_GDMT_Action}</em>`));
+    const g = PHASE1_GUIDELINES["COPD"];
+    citations.push(`<strong>COPD:</strong> ${g.guideline} (${g.pmid_doi})`);
+  }
+  // 4. HFrEF / 4-pillar GDMT
+  else if (/hfref|heart failure|gdmt|4-pillar|4 pillar|quadruple|lvef|shock/.test(q)) {
+    if (/4-pillar|4 pillar|quadruple|gdmt/.test(q)) {
+      matched = rows.filter(r => r.Primary_Diagnosis === "HFrEF" && /4 Pillars|quadruple|Sacubitril|Titrate/i.test(r.Clinical_Disposition_GDMT_Action));
+      lines.push(`Found <strong>${matched.length}</strong> HFrEF patient(s) on active <strong>4-Pillar / Quadruple GDMT</strong>:`);
+    } else if (/red flag|shock|edema/.test(q)) {
+      matched = rows.filter(r => r.Primary_Diagnosis === "HFrEF" && r.Is_Red_Flag);
+      lines.push(`Found <strong>${matched.length}</strong> HFrEF <strong>Red-Flag</strong> case(s):`);
+    } else {
+      matched = rows.filter(r => r.Primary_Diagnosis === "HFrEF");
+      lines.push(`Found <strong>${matched.length}</strong> HFrEF encounter(s):`);
+    }
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}): ${r.Biomarkers_Key_Labs} | <code>${r.Acuity_Status}</code> — <em>${r.Clinical_Disposition_GDMT_Action}</em>`));
+    const g = PHASE1_GUIDELINES["HFrEF"];
+    citations.push(`<strong>HFrEF:</strong> ${g.guideline} (${g.pmid_doi})`);
+  }
+  // 5. Hypertension
+  else if (/htn|hypertension|bp|blood pressure|urgency|emergency|crisis/.test(q)) {
+    if (/urgency|emergency|crisis|red flag|180/.test(q)) {
+      matched = rows.filter(r => r.Primary_Diagnosis === "Essential HTN" && ((r.SBP !== null && r.SBP >= 180) || (r.DBP !== null && r.DBP >= 110) || r.Is_Red_Flag));
+      lines.push(`Found <strong>${matched.length}</strong> Hypertensive <strong>Urgency / Crisis</strong> case(s) (SBP &ge;180 or DBP &ge;110):`);
+    } else {
+      matched = rows.filter(r => r.Primary_Diagnosis === "Essential HTN");
+      lines.push(`Found <strong>${matched.length}</strong> Essential Hypertension encounter(s):`);
+    }
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}): BP <strong>${r.SBP}/${r.DBP} mmHg</strong>, <code>${r.Acuity_Status}</code> — <em>${r.Clinical_Disposition_GDMT_Action}</em>`));
+    const g = PHASE1_GUIDELINES["Essential HTN"];
+    citations.push(`<strong>Essential HTN:</strong> ${g.guideline} (${g.pmid_doi})`);
+  }
+  // 6. T2DM / Glycemic
+  else if (/t2dm|diabetes|hba1c|glucose|dka|hhs|hypoglycemia|glycemic|sglt2|glp-1|metformin/.test(q)) {
+    if (/crisis|dka|hhs|hypoglycemia|red flag/.test(q)) {
+      matched = rows.filter(r => r.Primary_Diagnosis === "T2DM" && r.Is_Red_Flag);
+      lines.push(`Found <strong>${matched.length}</strong> T2DM <strong>Glycemic Crisis</strong> case(s):`);
+    } else {
+      matched = rows.filter(r => r.Primary_Diagnosis === "T2DM");
+      lines.push(`Found <strong>${matched.length}</strong> T2DM encounter(s):`);
+    }
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}): ${r.Biomarkers_Key_Labs} | <code>${r.Acuity_Status}</code> — <em>${r.Clinical_Disposition_GDMT_Action}</em>`));
+    const g = PHASE1_GUIDELINES["T2DM"];
+    citations.push(`<strong>T2DM:</strong> ${g.guideline} (${g.pmid_doi})`);
+  }
+  // 7. Hyperkalemia / CKD
+  else if (/hyperkalemia|potassium|k\+|ckd|kidney|aki|dialysis/.test(q)) {
+    if (/hyperkalemia|potassium|k\+/.test(q)) {
+      matched = rows.filter(r => (r.Potassium !== null && r.Potassium > 6.5) || /Hyperkalemia/i.test(r.Acuity_Status));
+      lines.push(`Found <strong>${matched.length}</strong> patient(s) with <strong>Severe Hyperkalemia (K+ &gt;6.5 mEq/L)</strong>:`);
+    } else {
+      matched = rows.filter(r => r.Primary_Diagnosis === "CKD");
+      lines.push(`Found <strong>${matched.length}</strong> CKD encounter(s):`);
+    }
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Age}y/${r.Sex}, ${r.Primary_Diagnosis}): ${r.Biomarkers_Key_Labs} | <code>${r.Acuity_Status}</code> — <em>${r.Clinical_Disposition_GDMT_Action}</em>`));
+    const g = PHASE1_GUIDELINES["CKD"];
+    citations.push(`<strong>CKD:</strong> ${g.guideline} (${g.pmid_doi})`);
+  }
+  // 8. Red Flags
+  else if (/red flag|red-flag|emergency|critical|icu|urgent|alert/.test(q)) {
+    matched = rows.filter(r => r.Is_Red_Flag);
+    const pct = rows.length ? ((matched.length / rows.length) * 100).toFixed(1) : "0.0";
+    lines.push(`Found <strong>${matched.length} Red-Flag encounters</strong> out of <strong>${rows.length} total cases (${pct}%)</strong>:`);
+    matched.forEach(r => lines.push(`• <strong>${r.Patient_ID}</strong> (${r.Primary_Diagnosis}): <code>${r.Acuity_Status}</code> — <em>${r.Red_Flag_Trigger || r.Symptom_Presentation}</em> → ${r.Clinical_Disposition_GDMT_Action}`));
+    citations.push("Phase 1 &amp; Phase 2 Emergency Red-Flag Triage Protocols");
+  }
+  // 9. Frequency / Cohort Summary
+  else if (/most|least|frequent|summary|overview|distribution|count|how many/.test(q)) {
+    const counts = {};
+    rows.forEach(r => { counts[r.Primary_Diagnosis] = (counts[r.Primary_Diagnosis] || 0) + 1; });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    matched = rows;
+    lines.push(`<strong>Active Cohort Summary (N=${rows.length} synthetic records):</strong>`);
+    lines.push(`• <strong>Most Frequent Disease:</strong> ${sorted[0][0]} (${sorted[0][1]} cases)`);
+    lines.push(`• <strong>Least Frequent Disease:</strong> ${sorted[sorted.length - 1][0]} (${sorted[sorted.length - 1][1]} cases)`);
+    lines.push(`• <strong>Red-Flag Incidence:</strong> ${rows.filter(r => r.Is_Red_Flag).length} / ${rows.length} (${((rows.filter(r => r.Is_Red_Flag).length / rows.length) * 100).toFixed(1)}%)`);
+    sorted.forEach(([dx, cnt]) => {
+      const rf = rows.filter(r => r.Primary_Diagnosis === dx && r.Is_Red_Flag).length;
+      lines.push(`&nbsp;&nbsp;– ${dx}: ${cnt} total (${rf} red-flag)`);
+    });
+    citations.push("Operational Cohort Aggregations (Active Synthetic Dataset)");
+  }
+  // 10. Anti-Hallucination Guardrail
+  else {
+    lines.push(`<strong>Grounding Guardrail Activated:</strong> Your query could not be matched to the active synthetic patient records or the 5 Phase 1 Internal Medicine conditions (Essential HTN, T2DM, COPD, HFrEF, CKD). To prohibit hallucination, this panel will not fabricate records or unverified clinical claims. Try asking about a Patient ID (e.g., <code>PAT-103</code>), <code>eGFR &lt; 30</code>, <code>COPD triple therapy</code>, <code>HFrEF 4-pillar GDMT</code>, or <code>red-flag cases</code>.`);
+  }
+
+  document.getElementById("ai-output").style.display = "block";
+  document.getElementById("ai-answer-body").innerHTML = lines.join("<br/>");
+  document.getElementById("ai-citations").innerHTML = citations.length
+    ? `<strong>Verified Phase 1 Guideline Grounding:</strong><br/>${Array.from(new Set(citations)).map(c => "• " + c).join("<br/>")}`
+    : "";
+
+  const auditWrap = document.getElementById("ai-audit-table-wrap");
+  if (matched.length) {
+    auditWrap.style.display = "block";
+    document.getElementById("ai-audit-tbody").innerHTML = matched.map(r => `
+      <tr class="${r.Is_Red_Flag ? "red-flag-row" : ""}">
+        <td><strong>${r.Patient_ID}</strong></td>
+        <td>${r.Age}y / ${r.Sex}</td>
+        <td>${r.Primary_Diagnosis}</td>
+        <td><span class="badge ${r.Is_Red_Flag ? "badge-red" : "badge-green"}">${r.Acuity_Status}</span></td>
+        <td>${r.Vitals_Presentation}<br/><small>${r.Biomarkers_Key_Labs}</small></td>
+        <td>${r.Clinical_Disposition_GDMT_Action}</td>
+      </tr>
+    `).join("");
+  } else {
+    auditWrap.style.display = "none";
+  }
+}
+
+// ============================================================================
+// 6. CSV PARSER / EXPORTER & LIVE EVENT WIRING
+// ============================================================================
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const splitRow = (row) => {
+    const out = [];
+    let cur = "", inQ = false;
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (ch === '"') {
+        if (inQ && row[i + 1] === '"') { cur += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === "," && !inQ) {
+        out.push(cur); cur = "";
+      } else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  };
+  const headers = splitRow(lines[0]);
+  return lines.slice(1).map(line => {
+    const vals = splitRow(line);
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h.trim()] = vals[idx] !== undefined ? vals[idx] : ""; });
+    return normalizeRecord(obj);
+  });
+}
+
+function showToast(msg, ok = true) {
+  const el = document.getElementById("form-toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  el.style.background = ok ? "#eafaf1" : "#fdecea";
+  el.style.color = ok ? "#145a32" : "#c0392b";
+  setTimeout(() => { el.style.display = "none"; }, 4000);
+}
+
+function updateDashboard() {
+  const full = allPatients.map(normalizeRecord);
+  const filtered = getFilteredPatients();
+  renderKPIs(filtered, full);
+  renderCharts(filtered);
+  renderTables(filtered);
+}
+
+// Tab switching
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "tab-viz") updateDashboard();
+  });
+});
+
+// Filters
+document.getElementById("filter-acuity").addEventListener("change", updateDashboard);
+document.getElementById("filter-sex").addEventListener("change", updateDashboard);
+
+// TA Showcase Form Submit
+document.getElementById("add-case-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const id = document.getElementById("new-id").value.trim();
+  if (allPatients.some(p => p.Patient_ID.toUpperCase() === id.toUpperCase())) {
+    showToast(`Patient ID ${id} already exists. Use a unique ID.`, false);
+    return;
+  }
+  const age = Number(document.getElementById("new-age").value);
+  const sex = document.getElementById("new-sex").value;
+  const dx = document.getElementById("new-dx").value;
+  const dt = document.getElementById("new-date").value;
+  const sbp = Number(document.getElementById("new-sbp").value);
+  const dbp = Number(document.getElementById("new-dbp").value);
+  const spo2 = Number(document.getElementById("new-spo2").value);
+  const hr = Number(document.getElementById("new-hr").value);
+  const egfr = Number(document.getElementById("new-egfr").value);
+  const k = Number(document.getElementById("new-k").value);
+  const sym = document.getElementById("new-symptom").value.trim();
+  const labs = document.getElementById("new-labs").value.trim();
+  const acuity = document.getElementById("new-acuity").value;
+  const action = document.getElementById("new-action").value.trim();
+  const isRF = acuity.toUpperCase().includes("RED FLAG");
+
+  allPatients.push(normalizeRecord({
+    Patient_ID: id, Age: age, Sex: sex, Primary_Diagnosis: dx, Encounter_Date: dt,
+    SBP: sbp, DBP: dbp, HR: hr, SpO2: spo2, Temp_C: null, Symptom_Presentation: sym,
+    eGFR: egfr, Potassium: k,
+    Vitals_Presentation: `BP ${sbp}/${dbp}, HR ${hr}, SpO2 ${spo2}% | Symptom: ${sym}`,
+    Biomarkers_Key_Labs: labs, Acuity_Status: acuity, Is_Red_Flag: isRF,
+    Red_Flag_Trigger: isRF ? sym : "",
+    Clinical_Disposition_GDMT_Action: action,
+    Phase3_Automation_Hook: isRF ? "CRITICAL ALERT: TA Live Showcase Escalation" : ""
+  }));
+
+  saveStore(allPatients);
+  renderFilterCheckboxes();
+  updateDashboard();
+  document.getElementById("new-id").value = `PAT-${101 + allPatients.length}`;
+  showToast(`Added ${id}! All KPIs & charts updated live.`, true);
+});
+
+// CSV Upload
+document.getElementById("csv-upload").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const imported = parseCSV(ev.target.result);
+    const existingIds = new Set(allPatients.map(p => p.Patient_ID.toUpperCase()));
+    let added = 0;
+    imported.forEach(row => {
+      if (row.Patient_ID && !existingIds.has(row.Patient_ID.toUpperCase())) {
+        allPatients.push(row);
+        existingIds.add(row.Patient_ID.toUpperCase());
+        added++;
+      }
+    });
+    saveStore(allPatients);
+    renderFilterCheckboxes();
+    updateDashboard();
+    showToast(`Merged ${added} new synthetic case(s) from CSV!`, added > 0);
+  };
+  reader.readAsText(file);
+});
+
+// CSV Export
+document.getElementById("btn-export-csv").addEventListener("click", () => {
+  const cols = ["Patient_ID","Age","Sex","Primary_Diagnosis","Encounter_Date","SBP","DBP","HR","SpO2","Temp_C","Symptom_Presentation","eGFR","Creatinine","Potassium","HbA1c","Glucose","HCO3","uACR","FEV1_FVC","FEV1_Pct_Pred","pCO2","Eosinophils","LVEF","NT_proBNP","Vitals_Presentation","Biomarkers_Key_Labs","Acuity_Status","Is_Red_Flag","Red_Flag_Trigger","Clinical_Disposition_GDMT_Action","Phase3_Automation_Hook"];
+  const esc = (v) => {
+    if (v === null || v === undefined) return "";
+    const s = String(v);
+    return (s.includes(",") || s.includes('"')) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [cols.join(","), ...allPatients.map(r => cols.map(c => esc(r[c])).join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "patients_dataset.csv";
+  a.click();
+});
+
+// Reset to baseline 35
+document.getElementById("btn-reset-data").addEventListener("click", () => {
+  allPatients = JSON.parse(JSON.stringify(INITIAL_PATIENTS));
+  saveStore(allPatients);
+  renderFilterCheckboxes();
+  updateDashboard();
+  document.getElementById("new-id").value = "PAT-136";
+  showToast("Dataset reset to baseline 35 synthetic cases.", true);
+});
+
+// AI Consult Panel
+document.getElementById("ai-query-btn").addEventListener("click", () => {
+  runGroundedAIConsult(document.getElementById("ai-query-input").value);
+});
+document.getElementById("ai-query-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") runGroundedAIConsult(e.target.value);
+});
+document.querySelectorAll(".preset-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.getElementById("ai-query-input").value = chip.dataset.q;
+    runGroundedAIConsult(chip.dataset.q);
+  });
+});
+
+// Initial Boot
+renderFilterCheckboxes();
+updateDashboard();
+</script>
+</body>
+</html>
